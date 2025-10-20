@@ -53,7 +53,19 @@ class BottlePlugin(BasePlugin):
 
     def path_helper(self, operations, *, view, **kwargs):
         """Path helper that allows passing a bottle view function."""
-        operations.update(yaml_utils.load_operations_from_docstring(view.__doc__))
-        app = kwargs.get("app", _default_app)
+        app = kwargs.get('app', _default_app)
+    
+        # Find the route for the given view function
         route = self._route_for_view(app, view)
-        return self.bottle_path_to_openapi(route.rule)
+    
+        # Convert Bottle path format to OpenAPI format
+        path = self.bottle_path_to_openapi(route.rule)
+    
+        # Extract operations from the view function's docstring
+        docstring_operations = yaml_utils.load_operations_from_docstring(view.__doc__)
+    
+        # Merge with any passed operations
+        if docstring_operations:
+            operations.update(docstring_operations)
+    
+        return path
