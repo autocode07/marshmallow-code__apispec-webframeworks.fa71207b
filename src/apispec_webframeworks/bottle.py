@@ -38,22 +38,31 @@ class BottlePlugin(BasePlugin):
 
     @staticmethod
     def bottle_path_to_openapi(path):
+        """Convert Bottle path pattern to OpenAPI format."""
         return RE_URL.sub(r"{\1}", path)
 
     @staticmethod
     def _route_for_view(app, view):
-        endpoint = None
+        """Find the route associated with a view function."""
         for route in app.routes:
             if route.callback == view:
-                endpoint = route
-                break
-        if not endpoint:
-            raise APISpecError(f"Could not find endpoint for route {view}")
-        return endpoint
+                return route
+        return None
 
     def path_helper(self, operations, *, view, **kwargs):
         """Path helper that allows passing a bottle view function."""
-        operations.update(yaml_utils.load_operations_from_docstring(view.__doc__))
-        app = kwargs.get("app", _default_app)
+        app = kwargs.get('app', _default_app)
         route = self._route_for_view(app, view)
-        return self.bottle_path_to_openapi(route.rule)
+        
+        if not route:
+            raise APISpecError(f"Could not find route for view {view}")
+        
+        # Convert Bottle path to OpenAPI format
+        path = self.bottle_path_to_openapi(route.rule)
+        
+        # Extract operations from docstring
+        if view.__doc__:
+            doc_operations = yaml_utils.load_operations_from_docstring(view.__doc__)
+            operations.update(doc_operations)
+        
+        return path
